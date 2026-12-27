@@ -1,0 +1,28 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Climo",
+        "description": "Choose a weather provider and refresh interval. Climo uses your Home Assistant home location automatically. The API key field is hidden when National Weather Service (NOAA) is selected.",
+        "data": {
+          "provider": "Weather provider",
+          "api_key": "API key",
+          "scan_interval": "Refresh interval (minutes)"
+        },
+        "data_description": {
+          "provider": "The weather service Climo should use for forecasts and sensors.",
+          "api_key": "Required for every provider except the National Weather Service (NOAA).",
+          "scan_interval": "How often Climo fetches new data. Choose a value from 1 to 60 minutes. The default of 10 minutes is recommended."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to the weather provider.",
+      "invalid_auth": "The API key is invalid.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "Climo is already configured for this location and provider."
+    }
+  }
+}
