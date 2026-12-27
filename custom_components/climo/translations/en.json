@@ -55,6 +55,18 @@
     "step": {
       "init": {
         "title": "Climo options",
+        "description": "Change the refresh interval or request one confirmed weather refresh.",
+        "menu_options": {
+          "settings": "Refresh interval",
+          "manual_refresh": "Refresh weather now"
+        },
+        "menu_option_descriptions": {
+          "settings": "Update how often Climo fetches weather automatically.",
+          "manual_refresh": "Make one confirmed API refresh against your provider quota."
+        }
+      },
+      "settings": {
+        "title": "Refresh interval",
         "description": "Update the refresh interval.\n\n{recommendation}",
         "data": {
           "scan_interval": "Refresh interval (minutes)"
@@ -62,7 +74,58 @@
         "data_description": {
           "scan_interval": "How often Climo fetches new data. Choose a value from 1 to 60 minutes."
         }
+      },
+      "manual_refresh": {
+        "title": "Refresh weather now",
+        "description": "This will make one refresh cycle against {provider_name} and use that provider's API quota.\n\nLast request: {last_request_at}\n\nConfirm below to continue. Climo will make only one provider refresh.",
+        "data": {
+          "confirm": "Yes, make one API refresh now"
+        },
+        "data_description": {
+          "confirm": "Leave this unchecked to cancel. Climo makes no API call unless you confirm."
+        }
       }
+    },
+    "error": {
+      "confirmation_required": "Confirm that you want to make one manual API refresh.",
+      "refresh_in_progress": "A weather refresh is already running. Wait for it to finish before trying again.",
+      "rate_limited": "Climo is waiting out a provider rate-limit cooldown. Try again after the backoff ends.",
+      "quota_exceeded": "This refresh would exceed the provider quota protection. Try again after the quota window resets.",
+      "refresh_failed": "The manual refresh failed: {error}"
+    },
+    "abort": {
+      "manual_refresh_successful": "Climo refreshed weather data with one provider API cycle.",
+      "not_loaded": "Climo is not loaded. Reload the integration and try again."
+    }
+  },
+  "services": {
+    "manual_refresh": {
+      "name": "Manual refresh",
+      "description": "Make one confirmed weather refresh against the configured provider. The call is rejected unless confirm is true.",
+      "fields": {
+        "entry_id": {
+          "name": "Config entry",
+          "description": "The Climo config entry to refresh. Required when more than one Climo entry exists."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Must be true to make one provider API refresh. Defaults to false so an accidental call makes no request."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "confirmation_required": {
+      "message": "Confirm that you want to make one manual API refresh. No request was made."
+    },
+    "refresh_in_progress": {
+      "message": "A weather refresh is already running. No second API call was made."
+    },
+    "refresh_blocked": {
+      "message": "The manual refresh was blocked by provider safety protection ({reason})."
+    },
+    "refresh_failed": {
+      "message": "The manual refresh failed: {error}"
     }
   }
 }

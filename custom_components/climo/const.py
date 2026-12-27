@@ -28,6 +28,10 @@ CONF_PROVIDER = "provider"
 CONF_API_KEY = "api_key"
 CONF_SCAN_INTERVAL = "scan_interval"
 
+ATTR_ENTRY_ID = "entry_id"
+ATTR_CONFIRM = "confirm"
+SERVICE_MANUAL_REFRESH = "manual_refresh"
+
 STORAGE_VERSION = 1
 NOAA_POINTS_CACHE_TTL = timedelta(hours=24)
 NOAA_USER_AGENT = "ClimoHomeAssistant/0.1.0 (+https://github.com/pixelat3/climo)"

@@ -145,3 +145,11 @@ def redact_url(url: str) -> str:
     """Remove API keys from a URL before logging."""
     redacted = re.sub(r"([?&](?:key|appid|apikey)=)[^&]+", r"\1***", url)
     return redacted
+
+
+def redact_secrets(message: str, api_key: str | None = None) -> str:
+    """Remove API keys and credential query parameters from a message."""
+    redacted = redact_url(message)
+    if api_key:
+        redacted = redacted.replace(api_key, "***")
+    return redacted
