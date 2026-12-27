@@ -30,8 +30,35 @@ from .providers import (
     get_provider_metadata,
 )
 from .providers.errors import ProviderError
+from .providers.util import redact_secrets
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class ManualRefreshError(Exception):
+    """Base error raised by a confirmed manual refresh."""
+
+
+class ManualRefreshInProgressError(ManualRefreshError):
+    """Raised when a refresh is already running."""
+
+
+class ManualRefreshBlockedError(ManualRefreshError):
+    """Raised when backoff or quota protection blocks a manual refresh."""
+
+    def __init__(self, reason: str) -> None:
+        """Initialize the blocked-refresh error."""
+        super().__init__(reason)
+        self.reason = reason
+
+
+class ManualRefreshFailedError(ManualRefreshError):
+    """Raised when the provider request fails during a manual refresh."""
+
+    def __init__(self, message: str) -> None:
+        """Initialize the failed-refresh error."""
+        super().__init__(message)
+        self.message = message
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -164,6 +191,39 @@ class ClimoCoordinator(DataUpdateCoordinator[WeatherData | None]):
             await self._async_perform_refresh()
             self._schedule_next()
 
+    async def async_manual_refresh(self) -> None:
+        """Perform exactly one confirmed refresh cycle.
+
+        Manual refresh bypasses the normal interval wait so the user can update
+        weather immediately. It still respects the refresh lock, active backoff,
+        HTTP 429 cooldowns, and provider quota protection. If a refresh is
+        already running, this method does not queue a second API call.
+        """
+        if self._lock.locked():
+            raise ManualRefreshInProgressError
+        async with self._lock:
+            now = dt_util.utcnow()
+            self._roll_usage_buckets(now)
+            if self.backoff_until and now < self.backoff_until:
+                self.delay_reason = "backoff"
+                await self._async_save_state()
+                self.async_update_listeners()
+                raise ManualRefreshBlockedError("backoff")
+            delay_reason = self._quota_delay_reason()
+            if delay_reason:
+                self.delay_reason = delay_reason
+                await self._async_save_state()
+                self.async_update_listeners()
+                raise ManualRefreshBlockedError(delay_reason)
+            try:
+                await self._async_perform_refresh()
+            except UpdateFailed as err:
+                self._schedule_next()
+                raise ManualRefreshFailedError(self._redact_message(str(err))) from err
+            self._schedule_next()
+            if self.last_error:
+                raise ManualRefreshFailedError(self._redact_message(self.last_error))
+
     async def async_handle_interval_change(self, interval_minutes: int) -> None:
         """Recalculate the next eligible time after an interval change."""
         self.configured_interval_minutes = interval_minutes
@@ -252,7 +312,7 @@ class ClimoCoordinator(DataUpdateCoordinator[WeatherData | None]):
     ) -> None:
         """Record a failed refresh and apply backoff."""
         self.last_failure_at = dt_util.utcnow()
-        self.last_error = message
+        self.last_error = self._redact_message(message)
         self.consecutive_failures += 1
         backoff_seconds = min(
             MAX_BACKOFF.total_seconds(),
@@ -456,6 +516,10 @@ class ClimoCoordinator(DataUpdateCoordinator[WeatherData | None]):
             "last_request_count": self.last_request_count,
         }
         await self.store.async_save(payload)
+
+    def _redact_message(self, message: str) -> str:
+        """Return a message with the configured API key removed."""
+        return redact_secrets(message, self.entry.data.get(CONF_API_KEY))
 
     def diagnostics_state(self) -> dict[str, Any]:
         """Return scheduler state for diagnostics."""

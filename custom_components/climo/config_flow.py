@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from datetime import datetime
 from typing import Any
 
 import probatio
@@ -10,10 +11,11 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlowWithReload,
+    OptionsFlow,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -21,6 +23,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_API_KEY,
@@ -30,6 +33,12 @@ from .const import (
     DOMAIN,
     PROVIDERS,
     REFRESH_INTERVALS,
+)
+from .coordinator import (
+    ClimoCoordinator,
+    ManualRefreshBlockedError,
+    ManualRefreshFailedError,
+    ManualRefreshInProgressError,
 )
 from .providers import (
     ProviderAuthError,
@@ -313,10 +322,26 @@ class ClimoConfigFlow(ConfigFlow, domain=DOMAIN):
         }
 
 
-class ClimoOptionsFlow(OptionsFlowWithReload):
+def _format_timestamp(value: datetime | None) -> str:
+    """Format a stored timestamp for options-flow descriptions."""
+    if value is None:
+        return "Never"
+    return dt_util.as_utc(value).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
+class ClimoOptionsFlow(OptionsFlow):
     """Handle Climo options."""
 
     async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the options menu."""
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["settings", "manual_refresh"],
+        )
+
+    async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Update the refresh interval."""
@@ -330,7 +355,7 @@ class ClimoOptionsFlow(OptionsFlowWithReload):
             self.config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_REFRESH_INTERVAL),
         )
         return self.async_show_form(
-            step_id="init",
+            step_id="settings",
             data_schema=probatio.Schema(
                 {
                     probatio.Required(
@@ -340,3 +365,57 @@ class ClimoOptionsFlow(OptionsFlowWithReload):
             ),
             description_placeholders={"recommendation": RECOMMENDATION},
         )
+
+    async def async_step_manual_refresh(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm and run a single manual weather refresh."""
+        coordinator = self._coordinator()
+        if coordinator is None:
+            return self.async_abort(reason="not_loaded")
+
+        errors: dict[str, str] = {}
+        placeholders = self._manual_refresh_placeholders(coordinator)
+
+        if user_input is not None:
+            if user_input.get("confirm") is not True:
+                errors["base"] = "confirmation_required"
+            else:
+                try:
+                    await coordinator.async_manual_refresh()
+                except ManualRefreshInProgressError:
+                    errors["base"] = "refresh_in_progress"
+                except ManualRefreshBlockedError as err:
+                    if err.reason == "backoff":
+                        errors["base"] = "rate_limited"
+                    else:
+                        errors["base"] = "quota_exceeded"
+                except ManualRefreshFailedError as err:
+                    errors["base"] = "refresh_failed"
+                    placeholders["error"] = err.message
+                else:
+                    return self.async_abort(reason="manual_refresh_successful")
+
+        return self.async_show_form(
+            step_id="manual_refresh",
+            data_schema=probatio.Schema(
+                {probatio.Required("confirm", default=False): BooleanSelector()}
+            ),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+    def _coordinator(self) -> ClimoCoordinator | None:
+        """Return the loaded coordinator for this config entry."""
+        return getattr(self.config_entry, "runtime_data", None)
+
+    def _manual_refresh_placeholders(
+        self, coordinator: ClimoCoordinator
+    ) -> dict[str, str]:
+        """Build confirmation-step description placeholders."""
+        metadata = get_provider_metadata(coordinator.provider_id)
+        return {
+            "provider_name": metadata.name,
+            "last_request_at": _format_timestamp(coordinator.last_request_at),
+            "error": "",
+        }

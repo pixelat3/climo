@@ -19,6 +19,7 @@ Climo uses Home Assistant's built-in weather and sensor platforms. It does not s
 - Automatic use of the Home Assistant home location
 - Persistent, restart-safe refresh scheduling
 - Provider-aware API quota protection
+- Confirmed manual refresh from the integration options or `climo.manual_refresh`
 - UI configuration through a Home Assistant config flow
 - Diagnostics with API keys redacted
 
@@ -117,6 +118,39 @@ The refresh interval controls how often Climo requests new data from the selecte
 | Recommendation | Keep the default of 10 minutes unless you have a specific reason to poll more or less often |
 
 Shorter intervals produce fresher data and consume more of the provider quota. Longer intervals conserve quota and still keep typical home dashboards current. Climo uses the selected interval together with provider-aware quota protection so a restart or a burst of reloads does not stampede the API.
+
+## Manual refresh
+
+Climo can fetch weather immediately when you ask it to, but only after you confirm. A confirmed refresh makes exactly one provider refresh cycle, then resets the next scheduled refresh to now plus the configured interval.
+
+### From the integration options
+
+1. Open **Settings → Devices & Services → Climo → Configure**.
+2. Choose **Refresh weather now**.
+3. Review the provider name and last request time.
+4. Check **Yes, make one API refresh now** and submit.
+
+If the confirmation box is left unchecked, Climo shows an error and makes no API call. If a refresh is already running, or a rate-limit cooldown is active, Climo reports that and does not start a second request.
+
+You can still change the automatic refresh interval from the same Configure menu by choosing **Refresh interval**.
+
+### From the `climo.manual_refresh` action
+
+Call `climo.manual_refresh` with `confirm: true`. If more than one Climo config entry exists, also pass `entry_id`. The action defaults `confirm` to `false` and rejects the call without contacting the provider unless confirmation is explicit.
+
+A Lovelace button can use Home Assistant's built-in confirmation dialog:
+
+```yaml
+type: button
+name: Refresh weather
+tap_action:
+  action: perform-action
+  perform_action: climo.manual_refresh
+  data:
+    confirm: true
+  confirmation:
+    text: Refresh weather now? This makes one API call to your weather provider.
+```
 
 ## Entities
 

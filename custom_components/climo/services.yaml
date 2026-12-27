@@ -1,0 +1,12 @@
+manual_refresh:
+  fields:
+    entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: climo
+    confirm:
+      required: true
+      default: false
+      selector:
+        boolean:
