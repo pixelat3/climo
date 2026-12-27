@@ -70,6 +70,7 @@ dmypy.json
 Thumbs.db
 
 # Home Assistant
+tests/testing_config/
 .storage/
 .cloud/
 .HA_VERSION

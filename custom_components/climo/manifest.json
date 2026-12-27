@@ -1,8 +1,10 @@
 {
   "domain": "climo",
   "name": "Climo",
+  "categories": ["weather_alerts.forecasts"],
   "codeowners": ["@pixelat3"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "documentation": "https://github.com/pixelat3/climo",
   "integration_type": "service",
   "iot_class": "cloud_polling",

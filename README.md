@@ -1,5 +1,12 @@
 # Climo
 
+[![GitHub Release](https://img.shields.io/github/v/release/pixelat3/climo)](https://github.com/pixelat3/climo/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/pixelat3/climo/total)](https://github.com/pixelat3/climo/releases)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/pixelat3/climo/ci.yml?label=build)](https://github.com/pixelat3/climo/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/pixelat3/climo)](https://github.com/pixelat3/climo/blob/main/LICENSE)
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=pixelat3&repository=climo&category=integration)
+
 Climo is a lightweight, multi-provider Home Assistant weather integration distributed through HACS. It exposes native Home Assistant entities, detects your Home Assistant home location automatically, keeps refresh scheduling persistent across restarts, and protects provider API quotas with provider-aware request budgeting.
 
 Climo uses Home Assistant's built-in weather and sensor platforms. It does not ship a custom frontend or dashboard.
@@ -17,26 +24,49 @@ Climo uses Home Assistant's built-in weather and sensor platforms. It does not s
 
 ## Supported providers
 
-Exact verified free-tier quotas and plan restrictions will be filled in alongside each provider adapter. The table below lists coverage and API key requirements only.
+The free-tier allowances below were verified on 27 December 2026. Provider plans can change, so confirm the current terms on the official pricing page before you rely on a quota.
 
-| Provider | Provider ID | API key | Coverage | Free-tier quota and plan restrictions |
-| --- | --- | --- | --- | --- |
-| [WeatherAPI.com](https://www.weatherapi.com/) | `weatherapi` | Required | Global | To be documented with the WeatherAPI.com adapter |
-| [National Weather Service (NOAA)](https://www.weather.gov/) | `noaa` | Not required | United States only | To be documented with the NOAA adapter |
-| [Tomorrow.io](https://www.tomorrow.io/) | `tomorrow_io` | Required | Global | To be documented with the Tomorrow.io adapter |
-| [OpenWeather](https://openweathermap.org/) | `openweather` | Required | Global | To be documented with the OpenWeather adapter |
-| [Visual Crossing](https://www.visualcrossing.com/) | `visual_crossing` | Required | Global | To be documented with the Visual Crossing adapter |
+| Provider | Provider ID | API key | Coverage | Verified free-tier allowance | Docs | Pricing |
+| --- | --- | --- | --- | --- | --- | --- |
+| WeatherAPI.com | `weatherapi` | Required | Global | 100,000 calls/month, 10 requests/second, 3-day forecast, limited alerts | [Docs](https://www.weatherapi.com/docs/) | [Pricing](https://www.weatherapi.com/pricing.aspx) |
+| National Weather Service (NOAA) | `noaa` | Not required | United States only | Free public API; User-Agent required; no published numeric quota | [Docs](https://www.weather.gov/documentation/services-web-api) | [API](https://www.weather.gov/documentation/services-web-api) |
+| Tomorrow.io | `tomorrow_io` | Required | Global | 500 requests/day, 25 requests/hour, 3 requests/second; Climo enforces a 5-minute minimum interval | [Docs](https://docs.tomorrow.io/reference/weather-forecast) | [Pricing](https://www.tomorrow.io/pricing/) |
+| OpenWeather | `openweather` | Required | Global | 60 calls/minute and 1,000,000 calls/month on the free 2.5 current-weather and 5-day/3-hour forecast endpoints; no credit card required | [Docs](https://openweathermap.org/api) | [Pricing](https://openweathermap.org/price) |
+| Visual Crossing | `visual_crossing` | Required | Global | 1,000 records/day, concurrency 1; a forecast query costs 1 record; Climo enforces a 2-minute minimum interval | [Docs](https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/) | [Pricing](https://www.visualcrossing.com/weather-data-pricing/) |
 
 National Weather Service (NOAA) coverage is limited to the United States. If the Home Assistant home location is outside NOAA coverage, choose another provider.
+
+Climo uses one WeatherAPI.com, Tomorrow.io, or Visual Crossing request per refresh, two OpenWeather 2.5 requests per refresh, and several NOAA requests per refresh. NOAA caches `/points` metadata for 24 hours so later refreshes skip that lookup.
+
+Open-Meteo is a candidate future provider. Its free API is limited to non-commercial use, including personal home automation, with 10,000 calls/day, 5,000 calls/hour, and 600 calls/minute. Commercial use requires a paid plan. See the [Open-Meteo terms](https://open-meteo.com/en/terms) and [pricing](https://open-meteo.com/en/pricing).
 
 ## Requirements
 
 - Home Assistant 2026.12.0 or newer
-- HACS, for the recommended installation path
+- The Marketplace tab (Home Assistant 2026.11+) or HACS, unless you install manually
 - An API key for every provider except NOAA
 - A correctly configured Home Assistant home location (**Settings → System → General**)
 
 ## Installation
+
+Home Assistant does not list custom integrations in the official **Integrations** tab. Install Climo by adding `https://github.com/pixelat3/climo` as a custom repository, then restart Home Assistant and add Climo under **Settings → Devices & services**.
+
+You can add that custom repository in either of these places:
+
+- Home Assistant's **Marketplace** tab on Home Assistant 2026.11 or newer
+- **HACS**, if you still use HACS
+- The My Home Assistant install badge below, which opens the repository in your Home Assistant instance
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=pixelat3&repository=climo&category=integration)
+
+### Marketplace (Home Assistant 2026.11+)
+
+1. Open the **Marketplace** tab in Home Assistant.
+2. Add `https://github.com/pixelat3/climo` as a custom repository.
+3. Set the category to **Integration**.
+4. Install **Climo**.
+5. Restart Home Assistant.
+6. Go to **Settings → Devices & services → Add integration**, search for **Climo**, and complete the config flow.
 
 ### HACS
 
@@ -117,7 +147,7 @@ If the restored next-refresh time is still in the future, Climo waits until that
 
 Each provider adapter is responsible for the request pattern that provider allows. Climo combines the configured refresh interval with provider-aware quota protection so routine polling stays within the limits of the selected plan.
 
-Until each adapter lands, treat the provider's own documentation as the source of truth for free-tier quotas and plan restrictions. This README will list the verified numbers next to each provider once those adapters are implemented and checked.
+Tomorrow.io cannot safely refresh every 1 or 2 minutes on the free plan because those cadences exceed 25 requests/hour. Visual Crossing cannot safely refresh every 1 minute on the free plan because 1,440 daily refreshes exceed 1,000 records/day. Climo raises those intervals to the provider minimum when needed.
 
 ## Diagnostics and privacy
 
@@ -174,7 +204,7 @@ If a problem persists, open an issue at [https://github.com/pixelat3/climo/issue
 ```bash
 python3.14 -m venv .venv
 source .venv/bin/activate
-pip install ruff pytest pytest-asyncio
+pip install ruff pytest pytest-asyncio "pytest-homeassistant==2026.12.3"
 ruff check
 ruff format --check
 pytest
