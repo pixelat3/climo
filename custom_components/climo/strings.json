@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Climo",
+        "description": "Choose a weather provider. Climo uses your Home Assistant home location automatically.",
+        "data": {
+          "provider": "Weather provider"
+        },
+        "data_description": {
+          "provider": "The weather service Climo should use for forecasts and sensors."
+        }
+      },
+      "configure": {
+        "title": "Configure {provider_name}",
+        "description": "Provider: {provider_name}\nAPI key required: {requires_api_key}\nCoverage: {coverage}\nFree tier: {free_tier}\nVerified limits: {limits}\nCapabilities: {capabilities}\nDocumentation: {docs_url}\nPricing: {pricing_url}\n\nHome Assistant location: {latitude}, {longitude}\nElevation: {elevation} m\nTime zone: {time_zone}\n\n{recommendation}",
+        "data": {
+          "api_key": "API key",
+          "scan_interval": "Refresh interval (minutes)"
+        },
+        "data_description": {
+          "api_key": "Required for every provider except the National Weather Service (NOAA).",
+          "scan_interval": "How often Climo fetches new data. Choose a value from 1 to 60 minutes. The default of 10 minutes is recommended."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Climo",
+        "description": "Update the weather provider, API key, or refresh interval.\n\nProvider: {provider_name}\nAPI key required: {requires_api_key}\nCoverage: {coverage}\nFree tier: {free_tier}\nVerified limits: {limits}\nCapabilities: {capabilities}\nDocumentation: {docs_url}\nPricing: {pricing_url}\n\nHome Assistant location: {latitude}, {longitude}\nElevation: {elevation} m\nTime zone: {time_zone}\n\n{recommendation}",
+        "data": {
+          "provider": "Weather provider",
+          "api_key": "API key",
+          "scan_interval": "Refresh interval (minutes)"
+        },
+        "data_description": {
+          "provider": "The weather service Climo should use for forecasts and sensors.",
+          "api_key": "Leave blank to keep the current API key. Hidden for NOAA.",
+          "scan_interval": "How often Climo fetches new data."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to the weather provider.",
+      "invalid_auth": "The API key is invalid.",
+      "out_of_coverage": "National Weather Service (NOAA) coverage is limited to the United States.",
+      "rate_limited": "The weather provider rate limit was exceeded. Try again later.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "Climo is already configured for this location and provider.",
+      "missing_location": "Set a valid Home Assistant home location before adding Climo.",
+      "reconfigure_successful": "Climo was reconfigured successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Climo options",
+        "description": "Update the refresh interval.\n\n{recommendation}",
+        "data": {
+          "scan_interval": "Refresh interval (minutes)"
+        },
+        "data_description": {
+          "scan_interval": "How often Climo fetches new data. Choose a value from 1 to 60 minutes."
+        }
+      }
+    }
+  }
+}
